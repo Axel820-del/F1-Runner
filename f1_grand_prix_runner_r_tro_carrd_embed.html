@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>F1 Grand Prix Runner Rétro</title>
+    <!-- Styles encapsulés dans #f1-carrd-runner afin de ne jamais affecter le style global de Carrd -->
+    <style>
+        #f1-carrd-runner {
+            --f1-bg: #f4f4f6;
+            --f1-fg: #1e1e24;
+            --f1-red: #dc2626;
+            --f1-muted: #64748b;
+            --f1-card: #ffffff;
+            --f1-shadow: rgba(24, 24, 27, 0.16);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            color: var(--f1-fg);
+            width: 100%;
+            max-width: 880px;
+            margin: 0 auto;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #f1-carrd-runner.f1-night {
+            --f1-bg: #09090b;
+            --f1-fg: #f4f4f5;
+            --f1-red: #ef4444;
+            --f1-muted: #94a3b8;
+            --f1-card: #18181b;
+            --f1-shadow: rgba(0, 0, 0, 0.45);
+        }
+
+        #f1-carrd-runner *,
+        #f1-carrd-runner *::before,
+        #f1-carrd-runner *::after {
+            box-sizing: border-box;
+        }
+
+        #f1-carrd-runner .f1-frame {
+            position: relative;
+            width: 100%;
+            background-color: var(--f1-card);
+            border: 3px solid var(--f1-fg);
+            border-radius: 12px;
+            box-shadow: 0 6px 0 var(--f1-shadow);
+            overflow: hidden;
+            transition: background-color 0.5s ease, border-color 0.5s ease;
+        }
+
+        /* Barre HUD arcade compacte en haut du jeu */
+        #f1-carrd-runner .f1-hud {
+            position: relative;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 10px 14px;
+            background-color: var(--f1-bg);
+            border-bottom: 2px solid var(--f1-fg);
+            font-size: clamp(0.65rem, 1.8vw, 0.82rem);
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            z-index: 6;
+            transition: background-color 0.5s ease, color 0.5s ease;
+        }
+
+        #f1-carrd-runner .f1-hud-left,
+        #f1-carrd-runner .f1-hud-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        #f1-carrd-runner .f1-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background-color: var(--f1-red);
+            color: #ffffff;
+            padding: 3px 7px;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+        }
+
+        #f1-carrd-runner .f1-drs-badge {
+            padding: 3px 7px;
+            border-radius: 4px;
+            border: 2px solid var(--f1-muted);
+            color: var(--f1-muted);
+            font-size: 0.7rem;
+            transition: all 0.15s ease;
+        }
+
+        #f1-carrd-runner .f1-drs-badge.active {
+            background-color: #10b981;
+            border-color: #059669;
+            color: #ffffff;
+        }
+
+        #f1-carrd-runner .f1-speed {
+            font-variant-numeric: tabular-nums;
+            opacity: 0.85;
+            font-size: 0.74rem;
+        }
+
+        #f1-carrd-runner .f1-scores {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #f1-carrd-runner .f1-hi {
+            opacity: 0.65;
+        }
+
+        #f1-carrd-runner .f1-blink {
+            animation: f1BlinkAnim 0.25s step-end 6;
+        }
+
+        @keyframes f1BlinkAnim {
+            50% { opacity: 0; }
+        }
+
+        #f1-carrd-runner .f1-hud-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        #f1-carrd-runner .f1-btn {
+            font-family: inherit;
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 6px 10px;
+            background-color: var(--f1-card);
+            color: var(--f1-fg);
+            border: 2px solid var(--f1-fg);
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 0 2px 0 var(--f1-fg);
+            transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.25s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            line-height: 1.1;
+        }
+
+        #f1-carrd-runner .f1-btn.primary {
+            background-color: var(--f1-red);
+            color: #ffffff;
+            border-color: var(--f1-fg);
+        }
+
+        #f1-carrd-runner .f1-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        #f1-carrd-runner .f1-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 0 0 var(--f1-fg);
+        }
+
+        /* Zone du canvas */
+        #f1-carrd-runner .f1-stage {
+            position: relative;
+            width: 100%;
+            background-color: var(--f1-bg);
+            transition: background-color 0.5s ease;
+        }
+
+        #f1-carrd-runner canvas {
+            display: block;
+            width: 100%;
+            height: 270px;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        /* Superpositions Start / Game Over */
+        #f1-carrd-runner .f1-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            text-align: center;
+            background: rgba(244, 244, 246, 0.84);
+            z-index: 5;
+            transition: opacity 0.2s ease, background-color 0.5s ease;
+        }
+
+        #f1-carrd-runner.f1-night .f1-overlay {
+            background: rgba(9, 9, 11, 0.84);
+        }
+
+        #f1-carrd-runner .f1-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        #f1-carrd-runner .f1-overlay h3 {
+            margin: 0 0 8px 0;
+            font-size: clamp(0.95rem, 2.5vw, 1.25rem);
+            font-weight: 900;
+            letter-spacing: 0.04em;
+        }
+
+        #f1-carrd-runner .f1-overlay p {
+            margin: 0 0 16px 0;
+            max-width: 500px;
+            font-size: clamp(0.72rem, 1.7vw, 0.84rem);
+            line-height: 1.5;
+            color: var(--f1-muted);
+            font-weight: 600;
+        }
+
+        /* Barre de contrôles tactiles / rapides sous le canvas */
+        #f1-carrd-runner .f1-touch-bar {
+            display: flex;
+            gap: 10px;
+            padding: 10px 14px;
+            background-color: var(--f1-bg);
+            border-top: 2px solid var(--f1-fg);
+            transition: background-color 0.5s ease;
+        }
+
+        #f1-carrd-runner .f1-touch-btn {
+            flex: 1;
+            padding: 11px 12px;
+            font-size: 0.78rem;
+        }
+
+        #f1-carrd-runner .f1-hint {
+            margin-top: 8px;
+            text-align: center;
+            font-size: 0.72rem;
+            color: var(--f1-muted);
+            font-weight: 600;
+        }
+
+        @media (max-width: 640px) {
+            #f1-carrd-runner canvas {
+                height: 225px;
+            }
+            #f1-carrd-runner .f1-speed {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="f1-carrd-runner" role="region" aria-label="Jeu F1 Grand Prix Runner">
+        <div class="f1-frame">
+            <!-- HUD arcade compact -->
+            <div class="f1-hud">
+                <div class="f1-hud-left">
+                    <span class="f1-tag">F1</span>
+                    <span id="f1DrsBadge" class="f1-drs-badge">DRS</span>
+                    <span id="f1SpeedDisplay" class="f1-speed">230 KM/H</span>
+                </div>
+
+                <div class="f1-hud-right">
+                    <div class="f1-scores">
+                        <span class="f1-hi">REC <span id="f1HighScore">00000</span></span>
+                        <span id="f1ScoreBox"><span id="f1Score">00000</span></span>
+                    </div>
+
+                    <div class="f1-hud-actions">
+                        <button type="button" id="f1SoundBtn" class="f1-btn" title="Activer ou couper le son" aria-label="Son">
+                            <span id="f1SoundIcon">🔊</span>
+                        </button>
+                        <button type="button" id="f1RestartHudBtn" class="f1-btn" title="Redémarrer la course" aria-label="Redémarrer">
+                            ↻
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Zone de jeu Canvas -->
+            <div class="f1-stage">
+                <div id="f1StartOverlay" class="f1-overlay">
+                    <h3>SUR LA GRILLE DE DÉPART</h3>
+                    <p>Sautez au-dessus des pneus, cônes et flaques d'huile. Maintenez le profil DRS pour passer sous les portiques et drones TV !</p>
+                    <button type="button" id="f1StartBtn" class="f1-btn primary">▶ DÉPART</button>
+                </div>
+
+                <div id="f1GameOverOverlay" class="f1-overlay hidden">
+                    <h3 style="color: var(--f1-red);">DRAPEAU ROUGE — CRASH !</h3>
+                    <p id="f1FinalScore">Distance parcourue : 0 m</p>
+                    <button type="button" id="f1RestartOverlayBtn" class="f1-btn primary">↻ NOUVEAU TOUR</button>
+                </div>
+
+                <canvas id="f1Canvas"></canvas>
+            </div>
+
+            <!-- Boutons d'action DRS & Saut -->
+            <div class="f1-touch-bar">
+                <button type="button" id="f1DrsBtn" class="f1-btn f1-touch-btn">▼ PROFIL DRS</button>
+                <button type="button" id="f1JumpBtn" class="f1-btn primary f1-touch-btn">▲ SAUT TURBO</button>
+            </div>
+        </div>
+
+        <div class="f1-hint">
+            Espace / ↑ : Sauter &nbsp;•&nbsp; ↓ : Profil DRS &nbsp;•&nbsp; Cliquez sur la piste pour jouer
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            /**
+             * ========================================================================
+             * 1. SYNTHÈSE AUDIO RÉTRO F1 (WEB AUDIO API - SANS FICHIER EXTERNE)
+             * ========================================================================
+             */
+            class F1RetroAudio {
+                constructor() {
+                    this.ctx = null;
+                    this.enabled = true;
+                    this.engineOsc = null;
+                    this.engineGain = null;
+                    this.isEngineRunning = false;
+                }
+
+                init() {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioCtx) return;
+                        this.ctx = new AudioCtx();
+                    }
+                    if (this.ctx && this.ctx.state === "suspended") {
+                        this.ctx.resume().catch(function () {});
+                    }
+                }
+
+                toggle() {
+                    this.enabled = !this.enabled;
+                    if (!this.enabled) {
+                        this.stopEngine();
+                    }
+                    return this.enabled;
+                }
+
+                startEngine() {
+                    if (!this.enabled) return;
+                    this.init();
+                    if (!this.ctx || this.isEngineRunning) return;
+
+                    try {
+                        const now = this.ctx.currentTime;
+                        this.engineOsc = this.ctx.createOscillator();
+                        this.engineGain = this.ctx.createGain();
+                        const filter = this.ctx.createBiquadFilter();
+
+                        this.engineOsc.type = "sawtooth";
+                        this.engineOsc.frequency.setValueAtTime(64, now);
+
+                        filter.type = "lowpass";
+                        filter.frequency.setValueAtTime(230, now);
+
+                        this.engineGain.gain.setValueAtTime(0.022, now);
+
+                        this.engineOsc.connect(filter);
+                        filter.connect(this.engineGain);
+                        this.engineGain.connect(this.ctx.destination);
+
+                        this.engineOsc.start(now);
+                        this.isEngineRunning = true;
+                    } catch (err) {
+                        this.isEngineRunning = false;
+                    }
+                }
+
+                updateEnginePitch(speedRatio, isJumping, isDrs) {
+                    if (!this.enabled || !this.isEngineRunning || !this.engineOsc || !this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    let targetFreq = 62 + speedRatio * 54;
+                    if (isJumping) targetFreq += 26;
+                    if (isDrs) targetFreq += 12;
+                    this.engineOsc.frequency.setTargetAtTime(targetFreq, now, 0.05);
+                }
+
+                stopEngine() {
+                    if (this.isEngineRunning && this.engineOsc) {
+                        try {
+                            this.engineOsc.stop();
+                            this.engineOsc.disconnect();
+                        } catch (err) {}
+                        this.engineOsc = null;
+                        this.isEngineRunning = false;
+                    }
+                }
+
+                playJump() {
+                    if (!this.enabled) return;
+                    this.init();
+                    if (!this.ctx) return;
+
+                    try {
+                        const now = this.ctx.currentTime;
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+
+                        osc.type = "triangle";
+                        osc.frequency.setValueAtTime(215, now);
+                        osc.frequency.exponentialRampToValueAtTime(620, now + 0.14);
+
+                        gain.gain.setValueAtTime(0.08, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+
+                        osc.start(now);
+                        osc.stop(now + 0.14);
+                    } catch (err) {}
+                }
+
+                playMilestone() {
+                    if (!this.enabled) return;
+                    this.init();
+                    if (!this.ctx) return;
+
+                    try {
+                        const now = this.ctx.currentTime;
+                        const playNote = (freq, startTime, duration) => {
+                            const osc = this.ctx.createOscillator();
+                            const gain = this.ctx.createGain();
+                            osc.type = "square";
+                            osc.frequency.setValueAtTime(freq, startTime);
+
+                            gain.gain.setValueAtTime(0.06, startTime);
+                            gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+                            osc.connect(gain);
+                            gain.connect(this.ctx.destination);
+
+                            osc.start(startTime);
+                            osc.stop(startTime + duration);
+                        };
+
+                        playNote(659.25, now, 0.07);
+                        playNote(987.77, now + 0.08, 0.14);
+                    } catch (err) {}
+                }
+
+                playCrash() {
+                    this.stopEngine();
+                    if (!this.enabled) return;
+                    this.init();
+                    if (!this.ctx) return;
+
+                    try {
+                        const now = this.ctx.currentTime;
+                        const bufferSize = Math.floor(this.ctx.sampleRate * 0.32);
+                        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                        const data = buffer.getChannelData(0);
+                        for (let i = 0; i < bufferSize; i++) {
+                            data[i] = Math.random() * 2 - 1;
+                        }
+
+                        const noise = this.ctx.createBufferSource();
+                        noise.buffer = buffer;
+
+                        const filter = this.ctx.createBiquadFilter();
+                        filter.type = "lowpass";
+                        filter.frequency.setValueAtTime(580, now);
+                        filter.frequency.linearRampToValueAtTime(90, now + 0.32);
+
+                        const gain = this.ctx.createGain();
+                        gain.gain.setValueAtTime(0.16, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+
+                        noise.connect(filter);
+                        filter.connect(gain);
+                        gain.connect(this.ctx.destination);
+
+                        noise.start(now);
+                    } catch (err) {}
+                }
+            }
+
+            /**
+             * ========================================================================
+             * 2. SPRITES PIXEL ART (MONOPLACE F1, DRS, PNEUS, CÔNES, DRONE, PORTIQUE)
+             * ========================================================================
+             */
+            const COLOR_PALETTE = {
+                R: "#dc2626",
+                D: "#991b1b",
+                W: "#ffffff",
+                K: "#18181b",
+                G: "#94a3b8",
+                Y: "#facc15",
+                O: "#f97316",
+                E: "#10b981"
+            };
+
+            const F1_SPRITES = {
+                carNormal: [
+                    "0000000000000YYY0000000000000000",
+                    "KK0000000000KKKKK000000000000000",
+                    "KR0000000000K000K000000000000000",
+                    "KR0000RRRRRRRRRRRRRRR00000000000",
+                    "KRRRRRRRRRRRRRRRRRRRRRRRR0000000",
+                    "00RRRRRRRRWWWWWRRRRRRRRRRRR00000",
+                    "00RRRRRRRRRRRRRRRRRRRRRRRRRRR000",
+                    "0000KKKK00000000000000KKKK000KKK",
+                    "000KKGGKK00RRRRRRRRR0KKGGKK00KRR",
+                    "000KGGGGK000000000000KGGGGK00KKK",
+                    "000KKGGKK000000000000KKGGKK00000",
+                    "0000KKKK00000000000000KKKK000000"
+                ],
+                carDrs: [
+                    "00000000000000YYY00000000000000000",
+                    "KK0000000000KKKKKK0000000000000000",
+                    "KE000000RRRRRRRRRRRRRRRR0000000000",
+                    "KRRRRRRRRRRRRRRRRRRRRRRRRRRRR00000",
+                    "00RRRRRRRRRWWWWWRRRRRRRRRRRRRRR000",
+                    "0000KKKK000000000000000KKKK0000KKK",
+                    "000KKGGKK000RRRRRRRRR0KKGGKK000KRR",
+                    "000KGGGGK0000000000000KGGGGK000KKK",
+                    "0000KKKK000000000000000KKKK0000000"
+                ],
+                tireStack: [
+                    "00KKKKKKKK00",
+                    "0KKGGGGGGKK0",
+                    "KKGYYYYYYGKK",
+                    "0KKGGGGGGKK0",
+                    "00KKKKKKKK00",
+                    "0KKGGGGGGKK0",
+                    "KKGRRRRRRGKK",
+                    "0KKGGGGGGKK0",
+                    "00KKKKKKKK00",
+                    "0KKGGGGGGKK0",
+                    "KKGWWWWWWGKK",
+                    "0KKGGGGGGKK0",
+                    "00KKKKKKKK00"
+                ],
+                cone: [
+                    "0000OO0000",
+                    "0000OO0000",
+                    "000OOOO000",
+                    "000WWWW000",
+                    "00OOOOOO00",
+                    "00OOOOOO00",
+                    "0WWWWWWWW0",
+                    "0OOOOOOOO0",
+                    "OOOOOOOOOO",
+                    "OOOOOOOOOO",
+                    "KKKKKKKKKK",
+                    "KKKKKKKKKK"
+                ],
+                tecpro: [
+                    "RRRRRRRRWWWWWWWW",
+                    "RRRRRRRRWWWWWWWW",
+                    "RRRRRRRRWWWWWWWW",
+                    "DDDDDDDDGGGGGGGG",
+                    "RRRRRRRRWWWWWWWW",
+                    "RRRRRRRRWWWWWWWW",
+                    "RRRRRRRRWWWWWWWW",
+                    "DDDDDDDDGGGGGGGG",
+                    "RRRRRRRRWWWWWWWW",
+                    "RRRRRRRRWWWWWWWW",
+                    "KKKKKKKKKKKKKKKK"
+                ],
+                oilSpill: [
+                    "0000KKKKKKKKKK0000",
+                    "00KKKKGGGGGGKKKK00",
+                    "KKKKGGKKKKKKGGKKKK",
+                    "0KKKKKKKKKKKKKKKK0",
+                    "0000KKKKKKKKKK0000"
+                ],
+                drone1: [
+                    "KKKKKK000000KKKKKK",
+                    "00KK0000000000KK00",
+                    "00KKKKKKKKKKKKKK00",
+                    "0000KKRRRRRRKK0000",
+                    "00000KRRRRRRK00000",
+                    "000000KKKKKK000000",
+                    "0000000KGGK0000000",
+                    "0000000KRRK0000000",
+                    "00000000KK00000000"
+                ],
+                drone2: [
+                    "00KK0000000000KK00",
+                    "00KK0000000000KK00",
+                    "00KKKKKKKKKKKKKK00",
+                    "0000KKRRRRRRKK0000",
+                    "00000KRRRRRRK00000",
+                    "000000KKKKKK000000",
+                    "0000000KGGK0000000",
+                    "0000000KRRK0000000",
+                    "00000000KK00000000"
+                ],
+                gantrySign: [
+                    "0000KK000000000000KK0000",
+                    "0000KK000000000000KK0000",
+                    "KKKKKKKKKKKKKKKKKKKKKKKK",
+                    "KEEEEEEEEEEEEEEEEEEEEEEK",
+                    "KEWWWEWWWEWWWEWWWEWWWEEK",
+                    "KEWKWKWKWKWKWKWKWKWKWEEK",
+                    "KEWWWEWWWEWWWEWWWEWWWEEK",
+                    "KEEEEEEEEEEEEEEEEEEEEEEK",
+                    "KKKKKKKKKKKKKKKKKKKKKKKK"
+                ]
+            };
+
+            function drawSprite(ctx, matrix, x, y, pixelSize, wheelPhase) {
+                for (let row = 0; row < matrix.length; row++) {
+                    const line = matrix[row];
+                    for (let col = 0; col < line.length; col++) {
+                        const ch = line[col];
+                        if (ch === "0") continue;
+                        let color = COLOR_PALETTE[ch] || "#000000";
+                        if (ch === "G" && wheelPhase === 1 && (row + col) % 2 === 0) {
+                            color = "#ffffff";
+                        }
+                        ctx.fillStyle = color;
+                        ctx.fillRect(
+                            Math.floor(x + col * pixelSize),
+                            Math.floor(y + row * pixelSize),
+                            Math.ceil(pixelSize),
+                            Math.ceil(pixelSize)
+                        );
+                    }
+                }
+            }
+
+            /**
+             * ========================================================================
+             * 3. MOTEUR DE JEU ADAPTÉ POUR EMBED CARRD
+             * ========================================================================
+             */
+            class CarrdF1Runner {
+                constructor() {
+                    this.root = document.getElementById("f1-carrd-runner");
+                    this.canvas = document.getElementById("f1Canvas");
+                    this.ctx = this.canvas.getContext("2d");
+                    this.audio = new F1RetroAudio();
+
+                    this.scoreEl = document.getElementById("f1Score");
+                    this.highScoreEl = document.getElementById("f1HighScore");
+                    this.speedEl = document.getElementById("f1SpeedDisplay");
+                    this.drsBadge = document.getElementById("f1DrsBadge");
+                    this.scoreBox = document.getElementById("f1ScoreBox");
+                    this.startOverlay = document.getElementById("f1StartOverlay");
+                    this.gameOverOverlay = document.getElementById("f1GameOverOverlay");
+                    this.finalScoreEl = document.getElementById("f1FinalScore");
+                    this.soundIcon = document.getElementById("f1SoundIcon");
+
+                    this.state = "START"; // "START" | "PLAYING" | "GAMEOVER"
+                    this.score = 0;
+                    this.highScore = this.loadHighScore();
+                    this.lastMilestone = 0;
+                    this.isNight = false;
+                    this.startLightsTimer = 0;
+
+                    this.baseSpeed = 6.8;
+                    this.gameSpeed = this.baseSpeed;
+                    this.maxSpeed = 17.2;
+                    this.gravity = 0.72;
+                    this.groundY = 0;
+
+                    this.car = {
+                        x: 42,
+                        y: 0,
+                        vy: 0,
+                        pixelSize: 2.4,
+                        normalWidth: 77,
+                        normalHeight: 29,
+                        drsWidth: 82,
+                        drsHeight: 21,
+                        isJumping: false,
+                        isDrs: false,
+                        wheelTimer: 0,
+                        wheelPhase: 0
+                    };
+
+                    this.obstacles = [];
+                    this.clouds = [];
+                    this.helicopter = { x: 520, y: 34, rotorPhase: 0 };
+                    this.grandstands = [];
+                    this.curbOffset = 0;
+                    this.particles = [];
+                    this.stars = [];
+                    this.nextObstacleTimer = 45;
+                    this.lastTime = 0;
+                    this.rafId = null;
+
+                    this.bindResize();
+                    this.initScenery();
+                    this.bindControls();
+                    this.renderHighScore();
+                    this.draw();
+                }
+
+                loadHighScore() {
+                    try {
+                        const saved = window.localStorage.getItem("f1CarrdRunnerRecord");
+                        const parsed = parseInt(saved || "0", 10);
+                        return Number.isNaN(parsed) ? 0 : parsed;
+                    } catch (err) {
+                        return 0;
+                    }
+                }
+
+                saveHighScore(value) {
+                    try {
+                        window.localStorage.setItem("f1CarrdRunnerRecord", String(value));
+                    } catch (err) {}
+                }
+
+                bindResize() {
+                    const updateSize = () => {
+                        const width = this.canvas.parentElement ? this.canvas.parentElement.clientWidth : 700;
+                        const isSmall = window.innerWidth <= 640;
+                        this.canvas.width = Math.max(280, width);
+                        this.canvas.height = isSmall ? 225 : 270;
+                        this.groundY = this.canvas.height - 40;
+
+                        if (this.state !== "PLAYING") {
+                            this.car.y = this.groundY - this.car.normalHeight;
+                        }
+                        this.rebuildGrandstands();
+                        this.draw();
+                    };
+
+                    window.addEventListener("resize", updateSize);
+                    if (typeof ResizeObserver !== "undefined" && this.canvas.parentElement) {
+                        const ro = new ResizeObserver(updateSize);
+                        ro.observe(this.canvas.parentElement);
+                    }
+                    updateSize();
+                }
+
+                rebuildGrandstands() {
+                    this.grandstands = [];
+                    const span = Math.max(400, this.canvas.width + 240);
+                    for (let x = 0; x < span; x += 210) {
+                        this.grandstands.push({
+                            x: x,
+                            width: 160,
+                            height: 44
+                        });
+                    }
+                }
+
+                initScenery() {
+                    this.clouds = [];
+                    for (let i = 0; i < 4; i++) {
+                        this.clouds.push({
+                            x: (i + 0.3) * 200,
+                            y: 26 + (i % 3) * 18,
+                            speedFactor: 0.14 + (i % 2) * 0.07,
+                            scale: 0.8 + (i % 2) * 0.3
+                        });
+                    }
+
+                    this.stars = [];
+                    for (let i = 0; i < 22; i++) {
+                        this.stars.push({
+                            x: ((i * 97) % 860) + 10,
+                            y: 12 + ((i * 29) % 90),
+                            size: i % 2 === 0 ? 2 : 3
+                        });
+                    }
+                }
+
+                // Vérifie si l'utilisateur consulte la zone de jeu ou est en train de jouer
+                isGameFocusedOrActive() {
+                    if (this.state === "PLAYING") return true;
+                    const rect = this.root.getBoundingClientRect();
+                    const inView = rect.top < window.innerHeight * 0.85 && rect.bottom > window.innerHeight * 0.15;
+                    return inView && document.activeElement !== document.body;
+                }
+
+                bindControls() {
+                    // Clavier : on n'intercepte les touches que lorsque le jeu est actif ou ciblé
+                    // afin de ne jamais bloquer le défilement naturel de la page Carrd
+                    window.addEventListener("keydown", (e) => {
+                        const isSpaceOrUp = e.code === "Space" || e.code === "ArrowUp";
+                        const isDown = e.code === "ArrowDown";
+
+                        if (!isSpaceOrUp && !isDown) return;
+
+                        if (this.state === "PLAYING") {
+                            e.preventDefault();
+                            if (isSpaceOrUp) {
+                                this.jump();
+                            } else if (isDown) {
+                                this.setDrs(true);
+                            }
+                        } else if (this.isGameFocusedOrActive() && isSpaceOrUp) {
+                            e.preventDefault();
+                            this.startGame();
+                        }
+                    });
+
+                    window.addEventListener("keyup", (e) => {
+                        if (e.code === "ArrowDown") {
+                            this.setDrs(false);
+                        }
+                    });
+
+                    // Clic / Tap sur le canvas
+                    this.canvas.addEventListener("pointerdown", () => {
+                        this.root.focus && this.root.focus();
+                        if (this.state === "PLAYING") {
+                            this.jump();
+                        } else {
+                            this.startGame();
+                        }
+                    });
+
+                    // Boutons HUD et overlays
+                    document.getElementById("f1StartBtn").addEventListener("click", () => this.startGame());
+                    document.getElementById("f1RestartOverlayBtn").addEventListener("click", () => this.startGame());
+                    document.getElementById("f1RestartHudBtn").addEventListener("click", () => this.startGame());
+
+                    document.getElementById("f1SoundBtn").addEventListener("click", () => {
+                        const enabled = this.audio.toggle();
+                        this.soundIcon.textContent = enabled ? "🔊" : "🔇";
+                        if (enabled && this.state === "PLAYING") {
+                            this.audio.startEngine();
+                        }
+                    });
+
+                    // Boutons Saut & DRS
+                    const jumpBtn = document.getElementById("f1JumpBtn");
+                    const drsBtn = document.getElementById("f1DrsBtn");
+
+                    jumpBtn.addEventListener("pointerdown", (e) => {
+                        e.preventDefault();
+                        if (this.state !== "PLAYING") {
+                            this.startGame();
+                        } else {
+                            this.jump();
+                        }
+                    });
+
+                    const activateDrs = (e) => {
+                        e.preventDefault();
+                        if (this.state === "PLAYING") {
+                            this.setDrs(true);
+                        }
+                    };
+                    const deactivateDrs = (e) => {
+                        if (e) e.preventDefault();
+                        this.setDrs(false);
+                    };
+
+                    drsBtn.addEventListener("pointerdown", activateDrs);
+                    drsBtn.addEventListener("pointerup", deactivateDrs);
+                    drsBtn.addEventListener("pointerleave", deactivateDrs);
+                    drsBtn.addEventListener("pointercancel", deactivateDrs);
+                }
+
+                startGame() {
+                    if (this.rafId) {
+                        cancelAnimationFrame(this.rafId);
+                        this.rafId = null;
+                    }
+
+                    this.audio.init();
+                    this.state = "PLAYING";
+                    this.score = 0;
+                    this.lastMilestone = 0;
+                    this.gameSpeed = this.baseSpeed;
+                    this.obstacles = [];
+                    this.particles = [];
+                    this.nextObstacleTimer = 46;
+                    this.startLightsTimer = 90;
+
+                    this.isNight = false;
+                    this.root.classList.remove("f1-night");
+
+                    this.car.y = this.groundY - this.car.normalHeight;
+                    this.car.vy = 0;
+                    this.car.isJumping = false;
+                    this.setDrs(false);
+
+                    this.startOverlay.classList.add("hidden");
+                    this.gameOverOverlay.classList.add("hidden");
+                    this.scoreEl.textContent = "00000";
+
+                    this.audio.startEngine();
+                    this.jump();
+
+                    this.lastTime = performance.now();
+                    this.rafId = requestAnimationFrame((ts) => this.loop(ts));
+                }
+
+                jump() {
+                    if (!this.car.isJumping) {
+                        this.car.isJumping = true;
+                        this.setDrs(false);
+                        this.car.vy = -13.2;
+                        this.audio.playJump();
+                        this.spawnSmoke(this.car.x + 12, this.groundY, 6);
+                    }
+                }
+
+                setDrs(active) {
+                    if (this.car.isJumping && active) {
+                        this.car.vy += 4.6;
+                    }
+                    this.car.isDrs = Boolean(active && !this.car.isJumping);
+                    this.drsBadge.classList.toggle("active", this.car.isDrs);
+                }
+
+                spawnSmoke(x, y, count) {
+                    for (let i = 0; i < count; i++) {
+                        this.particles.push({
+                            type: "smoke",
+                            x: x + (Math.random() * 10 - 5),
+                            y: y - Math.random() * 4,
+                            vx: -this.gameSpeed * 0.45 - Math.random() * 2,
+                            vy: -Math.random() * 1.6,
+                            size: Math.random() > 0.5 ? 4 : 3,
+                            life: 1.0
+                        });
+                    }
+                }
+
+                spawnSpark(x, y) {
+                    this.particles.push({
+                        type: "spark",
+                        x: x,
+                        y: y - 2,
+                        vx: -this.gameSpeed * 0.65 - Math.random() * 2.5,
+                        vy: -Math.random() * 2.2,
+                        size: 3,
+                        life: 0.72
+                    });
+                }
+
+                spawnObstacle() {
+                    const scoreInt = Math.floor(this.score);
+                    const spawnX = this.canvas.width + 20;
+                    const canSpawnAerial = scoreInt >= 350 && Math.random() < 0.36;
+
+                    if (canSpawnAerial) {
+                        if (Math.random() > 0.48) {
+                            // Portique aérien : franchissable en profil DRS
+                            this.obstacles.push({
+                                type: "gantry",
+                                x: spawnX,
+                                y: this.groundY - 43,
+                                width: 58,
+                                height: 21,
+                                pixelSize: 2.4
+                            });
+                        } else {
+                            // Drone caméra TV sur 3 altitudes
+                            const levels = [
+                                this.groundY - 23,
+                                this.groundY - 43,
+                                this.groundY - 70
+                            ];
+                            const chosenY = levels[Math.floor(Math.random() * levels.length)];
+                            this.obstacles.push({
+                                type: "drone",
+                                x: spawnX,
+                                y: chosenY,
+                                width: 41,
+                                height: 20,
+                                pixelSize: 2.25,
+                                animTimer: 0,
+                                animFrame: 0
+                            });
+                        }
+                        return;
+                    }
+
+                    const roll = Math.random();
+                    if (roll < 0.34) {
+                        const count = scoreInt > 220 && Math.random() > 0.55 ? 2 : 1;
+                        const px = 2.25;
+                        const singleW = Math.round(12 * px);
+                        const h = Math.round(13 * px);
+                        this.obstacles.push({
+                            type: "tires",
+                            x: spawnX,
+                            y: this.groundY - h,
+                            count: count,
+                            singleWidth: singleW,
+                            width: singleW * count + (count - 1) * 2,
+                            height: h,
+                            pixelSize: px
+                        });
+                    } else if (roll < 0.62) {
+                        const count = scoreInt > 180 ? Math.floor(Math.random() * 2) + 2 : 1;
+                        const px = 2.15;
+                        const singleW = Math.round(10 * px);
+                        const h = Math.round(12 * px);
+                        this.obstacles.push({
+                            type: "cones",
+                            x: spawnX,
+                            y: this.groundY - h,
+                            count: count,
+                            singleWidth: singleW,
+                            width: singleW * count + (count - 1) * 4,
+                            height: h,
+                            pixelSize: px
+                        });
+                    } else if (roll < 0.84) {
+                        const px = 2.25;
+                        const w = Math.round(16 * px);
+                        const h = Math.round(11 * px);
+                        this.obstacles.push({
+                            type: "tecpro",
+                            x: spawnX,
+                            y: this.groundY - h,
+                            width: w,
+                            height: h,
+                            pixelSize: px
+                        });
+                    } else {
+                        const px = 2.4;
+                        const w = Math.round(18 * px);
+                        const h = Math.round(5 * px);
+                        this.obstacles.push({
+                            type: "oil",
+                            x: spawnX,
+                            y: this.groundY - h + 2,
+                            width: w,
+                            height: h,
+                            pixelSize: px
+                        });
+                    }
+                }
+
+                update(dt) {
+                    if (this.startLightsTimer > 0) {
+                        this.startLightsTimer -= dt;
+                    }
+
+                    if (this.gameSpeed < this.maxSpeed) {
+                        this.gameSpeed += 0.0013 * dt;
+                    }
+
+                    const speedRatio = (this.gameSpeed - this.baseSpeed) / (this.maxSpeed - this.baseSpeed);
+                    this.audio.updateEnginePitch(speedRatio, this.car.isJumping, this.car.isDrs);
+
+                    const kmh = Math.round(230 + speedRatio * 115 + (this.car.isDrs ? 14 : 0));
+                    this.speedEl.textContent = kmh + " KM/H";
+
+                    this.score += this.gameSpeed * 0.038 * dt;
+                    const scoreInt = Math.floor(this.score);
+
+                    const milestone = Math.floor(scoreInt / 100);
+                    if (milestone > this.lastMilestone && milestone > 0) {
+                        this.lastMilestone = milestone;
+                        this.audio.playMilestone();
+                        this.scoreBox.classList.remove("f1-blink");
+                        void this.scoreBox.offsetWidth;
+                        this.scoreBox.classList.add("f1-blink");
+                    }
+
+                    // Cycle jour / nuit tous les 700 points
+                    const shouldBeNight = Math.floor(scoreInt / 700) % 2 === 1;
+                    if (shouldBeNight !== this.isNight) {
+                        this.isNight = shouldBeNight;
+                        this.root.classList.toggle("f1-night", this.isNight);
+                    }
+
+                    this.scoreEl.textContent = String(scoreInt).padStart(5, "0");
+
+                    // Physique verticale de la monoplace
+                    if (this.car.isJumping) {
+                        this.car.y += this.car.vy * dt;
+                        this.car.vy += this.gravity * dt;
+
+                        const floorY = this.groundY - this.car.normalHeight;
+                        if (this.car.y >= floorY) {
+                            this.car.y = floorY;
+                            this.car.vy = 0;
+                            this.car.isJumping = false;
+                            for (let i = 0; i < 5; i++) {
+                                this.spawnSpark(this.car.x + 24 + Math.random() * 24, this.groundY);
+                            }
+                        }
+                    } else {
+                        const targetH = this.car.isDrs ? this.car.drsHeight : this.car.normalHeight;
+                        this.car.y = this.groundY - targetH;
+
+                        if ((this.isNight || this.car.isDrs) && Math.random() < 0.25 * dt) {
+                            this.spawnSpark(this.car.x + 28 + Math.random() * 18, this.groundY);
+                        }
+                    }
+
+                    // Rotation des roues
+                    this.car.wheelTimer += dt * (this.gameSpeed * 0.25);
+                    if (this.car.wheelTimer >= 1) {
+                        this.car.wheelTimer = 0;
+                        this.car.wheelPhase = 1 - this.car.wheelPhase;
+                    }
+
+                    // Parallaxe vibreurs, tribunes, nuages, hélicoptère et étoiles
+                    this.curbOffset = (this.curbOffset + this.gameSpeed * dt) % 48;
+
+                    for (let i = 0; i < this.grandstands.length; i++) {
+                        const stand = this.grandstands[i];
+                        stand.x -= this.gameSpeed * 0.35 * dt;
+                        if (stand.x + stand.width < -40) {
+                            stand.x += this.grandstands.length * 210;
+                        }
+                    }
+
+                    for (let i = 0; i < this.clouds.length; i++) {
+                        const c = this.clouds[i];
+                        c.x -= this.gameSpeed * c.speedFactor * dt;
+                        if (c.x < -80) {
+                            c.x = this.canvas.width + 50;
+                        }
+                    }
+
+                    this.helicopter.x -= (this.gameSpeed * 0.22 + 0.55) * dt;
+                    this.helicopter.rotorPhase = 1 - this.helicopter.rotorPhase;
+                    if (this.helicopter.x < -85) {
+                        this.helicopter.x = this.canvas.width + 130;
+                    }
+
+                    if (this.isNight) {
+                        for (let i = 0; i < this.stars.length; i++) {
+                            const s = this.stars[i];
+                            s.x -= this.gameSpeed * 0.06 * dt;
+                            if (s.x < -10) s.x = this.canvas.width + 10;
+                        }
+                    }
+
+                    // Particules
+                    for (let i = this.particles.length - 1; i >= 0; i--) {
+                        const p = this.particles[i];
+                        p.x += p.vx * dt;
+                        p.y += p.vy * dt;
+                        p.life -= 0.045 * dt;
+                        if (p.life <= 0) {
+                            this.particles.splice(i, 1);
+                        }
+                    }
+
+                    // Obstacles et collisions
+                    this.nextObstacleTimer -= dt;
+                    if (this.nextObstacleTimer <= 0) {
+                        this.spawnObstacle();
+                        const minGap = Math.max(46, 90 - this.gameSpeed * 2.2);
+                        this.nextObstacleTimer = minGap + Math.random() * 44;
+                    }
+
+                    for (let i = this.obstacles.length - 1; i >= 0; i--) {
+                        const obs = this.obstacles[i];
+                        const mult = obs.type === "drone" ? 1.15 : 1.0;
+                        obs.x -= this.gameSpeed * mult * dt;
+
+                        if (obs.type === "drone") {
+                            obs.animTimer += 0.35 * dt;
+                            if (obs.animTimer >= 1) {
+                                obs.animTimer = 0;
+                                obs.animFrame = 1 - obs.animFrame;
+                            }
+                        }
+
+                        if (this.collidesWith(obs)) {
+                            this.handleCrash();
+                            return;
+                        }
+
+                        if (obs.x + obs.width < -45) {
+                            this.obstacles.splice(i, 1);
+                        }
+                    }
+                }
+
+                collidesWith(obs) {
+                    const padX = 7;
+                    const padY = 4;
+                    const carW = this.car.isDrs ? this.car.drsWidth : this.car.normalWidth;
+                    const carH = this.car.isDrs ? this.car.drsHeight : this.car.normalHeight;
+
+                    const cBox = {
+                        x: this.car.x + padX,
+                        y: this.car.y + padY,
+                        w: carW - padX * 2,
+                        h: carH - padY * 2
+                    };
+
+                    const oBox = {
+                        x: obs.x + 4,
+                        y: obs.y + 3,
+                        w: obs.width - 8,
+                        h: obs.height - 6
+                    };
+
+                    return (
+                        cBox.x < oBox.x + oBox.w &&
+                        cBox.x + cBox.w > oBox.x &&
+                        cBox.y < oBox.y + oBox.h &&
+                        cBox.y + cBox.h > oBox.y
+                    );
+                }
+
+                handleCrash() {
+                    this.state = "GAMEOVER";
+                    this.setDrs(false);
+                    this.audio.playCrash();
+
+                    for (let i = 0; i < 12; i++) {
+                        this.spawnSpark(this.car.x + 52, this.car.y + 14);
+                        this.spawnSmoke(this.car.x + 42, this.car.y + 10, 1);
+                    }
+
+                    const finalInt = Math.floor(this.score);
+                    if (finalInt > this.highScore) {
+                        this.highScore = finalInt;
+                        this.saveHighScore(this.highScore);
+                        this.renderHighScore();
+                    }
+
+                    this.finalScoreEl.textContent = "Distance parcourue : " + finalInt + " m";
+                    this.draw();
+                    this.gameOverOverlay.classList.remove("hidden");
+                }
+
+                renderHighScore() {
+                    this.highScoreEl.textContent = String(this.highScore).padStart(5, "0");
+                }
+
+                draw() {
+                    const ctx = this.ctx;
+                    if (!ctx) return;
+
+                    const fgColor = this.isNight ? "#f4f4f5" : "#1e1e24";
+                    const railColor = this.isNight ? "#52525b" : "#94a3b8";
+                    const standColor = this.isNight ? "#27272a" : "#e2e8f0";
+                    const asphaltColor = this.isNight ? "#27272a" : "#cbd5e1";
+
+                    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+                    // 1. Ciel : Nuit (étoiles, lune) ou Jour (nuages)
+                    if (this.isNight) {
+                        ctx.fillStyle = "#f8fafc";
+                        for (let i = 0; i < this.stars.length; i++) {
+                            const s = this.stars[i];
+                            ctx.fillRect(s.x, s.y, s.size, s.size);
+                        }
+                        const moonX = Math.max(60, this.canvas.width - 95);
+                        ctx.beginPath();
+                        ctx.arc(moonX, 42, 12, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.fillStyle = "#18181b";
+                        ctx.beginPath();
+                        ctx.arc(moonX + 5, 39, 10, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else {
+                        ctx.fillStyle = "#e2e8f0";
+                        for (let i = 0; i < this.clouds.length; i++) {
+                            const c = this.clouds[i];
+                            const s = c.scale;
+                            ctx.fillRect(c.x, c.y, 46 * s, 9 * s);
+                            ctx.fillRect(c.x + 11 * s, c.y - 6 * s, 22 * s, 7 * s);
+                        }
+                    }
+
+                    // 2. Hélicoptère TV
+                    const hx = Math.floor(this.helicopter.x);
+                    const hy = Math.floor(this.helicopter.y);
+                    ctx.fillStyle = fgColor;
+                    ctx.fillRect(hx + 8, hy + 4, 18, 7);
+                    ctx.fillRect(hx + 26, hy + 6, 11, 3);
+                    ctx.fillRect(hx + 35, hy + 3, 3, 7);
+                    ctx.fillRect(hx + 15, hy + 1, 3, 3);
+                    if (this.helicopter.rotorPhase === 0) {
+                        ctx.fillRect(hx + 2, hy, 30, 2);
+                    } else {
+                        ctx.fillRect(hx + 10, hy, 14, 2);
+                    }
+
+                    // 3. Tribunes et projecteurs nocturnes
+                    for (let i = 0; i < this.grandstands.length; i++) {
+                        const stand = this.grandstands[i];
+                        ctx.fillStyle = standColor;
+                        ctx.fillRect(stand.x, this.groundY - stand.height - 9, stand.width, stand.height);
+                        ctx.fillStyle = railColor;
+                        ctx.fillRect(stand.x - 4, this.groundY - stand.height - 13, stand.width + 8, 4);
+                        if (this.isNight) {
+                            ctx.fillStyle = "#fef08a";
+                            ctx.fillRect(stand.x + 18, this.groundY - stand.height - 20, 9, 4);
+                            ctx.fillRect(stand.x + stand.width - 27, this.groundY - stand.height - 20, 9, 4);
+                        }
+                    }
+
+                    // 4. Rail de sécurité
+                    ctx.fillStyle = railColor;
+                    ctx.fillRect(0, this.groundY - 11, this.canvas.width, 4);
+                    for (let px = -this.curbOffset; px < this.canvas.width; px += 48) {
+                        ctx.fillRect(px + 20, this.groundY - 11, 4, 11);
+                    }
+
+                    // 5. Asphalte & vibreurs rouge/blanc
+                    ctx.fillStyle = asphaltColor;
+                    ctx.fillRect(0, this.groundY, this.canvas.width, this.canvas.height - this.groundY);
+
+                    const curbW = 24;
+                    for (let x = -(this.curbOffset % curbW) - curbW; x < this.canvas.width + curbW; x += curbW) {
+                        const isRed = Math.floor((x + this.curbOffset) / curbW) % 2 === 0;
+                        ctx.fillStyle = isRed ? "#dc2626" : "#ffffff";
+                        ctx.fillRect(Math.floor(x), this.groundY, curbW, 6);
+                    }
+
+                    ctx.fillStyle = "#ffffff";
+                    ctx.fillRect(0, this.groundY + 6, this.canvas.width, 2);
+
+                    // 6. Feux de départ au lancement
+                    if (this.startLightsTimer > 0) {
+                        const gx = 150;
+                        const gy = this.groundY - 68;
+                        ctx.fillStyle = "#18181b";
+                        ctx.fillRect(gx, gy, 74, 20);
+                        ctx.fillRect(gx + 34, gy + 20, 6, 48);
+
+                        const litCount = Math.max(0, Math.floor((this.startLightsTimer - 42) / 10));
+                        for (let l = 0; l < 5; l++) {
+                            ctx.fillStyle = l < litCount ? "#ef4444" : "#3f3f46";
+                            ctx.beginPath();
+                            ctx.arc(gx + 11 + l * 13, gy + 10, 4, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    }
+
+                    // 7. Obstacles
+                    for (let i = 0; i < this.obstacles.length; i++) {
+                        const obs = this.obstacles[i];
+                        if (obs.type === "tires") {
+                            for (let c = 0; c < obs.count; c++) {
+                                drawSprite(ctx, F1_SPRITES.tireStack, obs.x + c * (obs.singleWidth + 2), obs.y, obs.pixelSize, 0);
+                            }
+                        } else if (obs.type === "cones") {
+                            for (let c = 0; c < obs.count; c++) {
+                                drawSprite(ctx, F1_SPRITES.cone, obs.x + c * (obs.singleWidth + 4), obs.y, obs.pixelSize, 0);
+                            }
+                        } else if (obs.type === "tecpro") {
+                            drawSprite(ctx, F1_SPRITES.tecpro, obs.x, obs.y, obs.pixelSize, 0);
+                        } else if (obs.type === "oil") {
+                            drawSprite(ctx, F1_SPRITES.oilSpill, obs.x, obs.y, obs.pixelSize, 0);
+                        } else if (obs.type === "gantry") {
+                            ctx.fillStyle = "#18181b";
+                            ctx.fillRect(obs.x + 9, 0, 5, obs.y + 4);
+                            ctx.fillRect(obs.x + 44, 0, 5, obs.y + 4);
+                            drawSprite(ctx, F1_SPRITES.gantrySign, obs.x, obs.y, obs.pixelSize, 0);
+                        } else if (obs.type === "drone") {
+                            const frameSprite = obs.animFrame === 0 ? F1_SPRITES.drone1 : F1_SPRITES.drone2;
+                            drawSprite(ctx, frameSprite, obs.x, obs.y, obs.pixelSize, 0);
+                        }
+                    }
+
+                    // 8. Monoplace F1
+                    const carSprite = this.car.isDrs ? F1_SPRITES.carDrs : F1_SPRITES.carNormal;
+                    drawSprite(ctx, carSprite, this.car.x, this.car.y, this.car.pixelSize, this.car.wheelPhase);
+
+                    // Faisceau lumineux et feu pluie la nuit
+                    if (this.isNight) {
+                        ctx.fillStyle = "#ef4444";
+                        ctx.fillRect(this.car.x - 3, this.car.y + (this.car.isDrs ? 10 : 15), 4, 4);
+
+                        const noseX = this.car.x + (this.car.isDrs ? this.car.drsWidth : this.car.normalWidth);
+                        const noseY = this.car.y + (this.car.isDrs ? 13 : 19);
+                        const grad = ctx.createLinearGradient(noseX, noseY, noseX + 120, noseY);
+                        grad.addColorStop(0, "rgba(254, 249, 195, 0.42)");
+                        grad.addColorStop(1, "rgba(254, 249, 195, 0)");
+                        ctx.fillStyle = grad;
+                        ctx.beginPath();
+                        ctx.moveTo(noseX, noseY - 3);
+                        ctx.lineTo(noseX + 120, noseY - 15);
+                        ctx.lineTo(noseX + 120, noseY + 11);
+                        ctx.lineTo(noseX, noseY + 3);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+
+                    // 9. Particules
+                    for (let i = 0; i < this.particles.length; i++) {
+                        const p = this.particles[i];
+                        ctx.globalAlpha = Math.max(0, p.life);
+                        ctx.fillStyle = p.type === "spark" ? (Math.random() > 0.5 ? "#facc15" : "#f97316") : "#ffffff";
+                        ctx.fillRect(p.x, p.y, p.size, p.size);
+                    }
+                    ctx.globalAlpha = 1.0;
+                }
+
+                loop(timestamp) {
+                    if (this.state !== "PLAYING") return;
+
+                    const delta = timestamp - this.lastTime;
+                    this.lastTime = timestamp;
+                    const dt = Math.min(delta / (1000 / 60), 2.5);
+
+                    this.update(dt);
+                    this.draw();
+
+                    if (this.state === "PLAYING") {
+                        this.rafId = requestAnimationFrame((ts) => this.loop(ts));
+                    }
+                }
+            }
+
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", function () {
+                    new CarrdF1Runner();
+                });
+            } else {
+                new CarrdF1Runner();
+            }
+        })();
+    </script>
+</body>
+</html>
